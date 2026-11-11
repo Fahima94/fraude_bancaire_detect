@@ -1,57 +1,71 @@
-# CAHIER DES CHARGES
-## 🖥️ Présentation des livrables
+# 💶 Détection automatique de faux billets
 
-📄 [Voir la présentation en ligne (Google Drive)](https://drive.google.com/file/d/1KYB6l2zBXlWT78EWSbzuhMhLlnIyg56r/view?usp=drive_link)
-## Contexte du Projet
-L'Organisation nationale de lutte contre le faux-monnayage (ONCFM) est une organisation publique visant à mettre en place des méthodes d’identification des contrefaçons de billets en euros.  
-Dans ce cadre, notre objectif est de développer un algorithme capable de différencier automatiquement les vrais billets des faux.
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white)
+![Statsmodels](https://img.shields.io/badge/Statsmodels-4051B5?style=flat-square)
+![Accuracy](https://img.shields.io/badge/Accuracy_test-99%25-success?style=flat-square)
 
-## Objectifs
-Lorsqu’un billet est analysé, une machine consigne ses caractéristiques géométriques.  
-Au fil des années, des différences de dimensions entre vrais et faux billets ont été constatées.  
-Ces variations, bien que difficiles à détecter à l’œil nu, peuvent être identifiées par une machine.  
+> **En une phrase :** un algorithme qui dit si un billet en euros est vrai ou faux à partir de 6 mesures géométriques, avec **99 % d'accuracy** sur le jeu de test.
 
-Le but est de construire un algorithme qui, à partir des dimensions géométriques d’un billet, détermine s’il s’agit d’un vrai ou d’un faux billet.
+📄 [Voir la présentation des livrables](https://drive.google.com/file/d/1KYB6l2zBXlWT78EWSbzuhMhLlnIyg56r/view?usp=drive_link)
 
-## Modèle de Données
+---
 
-### Dimensions Géométriques
-Les caractéristiques disponibles pour chaque billet sont :
-- **length** : longueur du billet (en mm) ;
-- **height_left** : hauteur du billet mesurée à gauche (en mm) ;
-- **height_right** : hauteur du billet mesurée à droite (en mm) ;
-- **margin_up** : marge entre le bord supérieur du billet et son image (en mm) ;
-- **margin_low** : marge entre le bord inférieur du billet et son image (en mm) ;
-- **diagonal** : diagonale du billet (en mm).
+## 🎯 Le problème métier
 
-Ces dimensions seront utilisées pour entraîner et tester l'algorithme.
+L'**ONCFM** (Organisation nationale de lutte contre le faux-monnayage) veut identifier automatiquement les contrefaçons.
+Les machines de contrôle mesurent chaque billet ; les écarts entre vrais et faux sont invisibles à l'œil nu, mais pas pour un modèle.
 
-### Fichier de Paramétrisation
-Un fichier d’exemple contenant 1 500 billets est fourni :
-- 1 000 vrais billets ;
-- 500 faux billets.  
+**Délai : 1 mois** pour livrer un algorithme exploitable sur un fichier de production.
 
-Une colonne supplémentaire précise la nature de chaque billet (vrai ou faux).  
-Ce fichier permettra une analyse descriptive (répartition des dimensions, nombre de vrais/faux billets, etc.).
+## 📦 Les données
 
-## Algorithme
+1 500 billets étiquetés (1 000 vrais, 500 faux), 6 variables en millimètres :
 
-### Langage
-L’algorithme peut être développé en **Python** ou **R**.
+| Variable | Description |
+|---|---|
+| `length` | Longueur |
+| `height_left` / `height_right` | Hauteur mesurée à gauche / à droite |
+| `margin_up` / `margin_low` | Marge haute / basse entre le bord et l'image |
+| `diagonal` | Diagonale |
 
-### Fonctionnement Général
-L'algorithme doit être capable de :  
-1. Lire un fichier contenant les dimensions géométriques de plusieurs billets (format fourni : `billets_production.csv`).
-2. Déterminer si chaque billet est vrai ou faux, uniquement sur la base des dimensions.  
+## 🧪 Démarche
 
-Deux méthodes de prédiction seront mises en concurrence :
-- **Régression logistique classique** ;
-- **K-means**, en utilisant les centroïdes pour la prédiction.  
+1. **Exploration** : distributions et corrélations. Les faux billets sont plus hauts et ont des marges basses plus grandes.
+2. **Valeurs manquantes** : imputation de `margin_low` par **régression linéaire** (sélection backward, vérification des hypothèses : normalité, homoscédasticité, multicolinéarité).
+3. **ACP** pour visualiser la séparation des deux classes.
+4. **Trois modèles mis en concurrence** :
 
-L’algorithme devra identifier un maximum de faux billets avec une évaluation précise à l’aide d’une **matrice de confusion** (faux positifs, faux négatifs).
+| Modèle | Type | Accuracy (test) | Précision | Rappel |
+|---|---|---|---|---|
+| K-means (centroïdes) | Non supervisé | 0,98 | 0,98 | 0,97 |
+| Régression logistique | Supervisé | 0,96 | 0,97 | 0,96 |
+| **KNN** ✅ | Supervisé | **0,99** | **0,99** | **1,00** |
 
-## Livrables Attendues
-L’algorithme doit être livré sous forme d’un **notebook Python ou R**, fonctionnel avec les dimensions géométriques.
+5. **Évaluation** par matrice de confusion : sur 1 200 billets d'entraînement, seulement **5 faux positifs et 4 faux négatifs**.
+6. **Déploiement** : fonction `detection_faux_billets()` qui charge le modèle sauvegardé (`joblib`), lit un CSV de production et renvoie l'authenticité et la probabilité pour chaque billet.
 
-## Calendrier
-Le délai prévu pour l'expérimentation et la production de l'algorithme est d'**un mois**.
+## 📁 Contenu du dépôt
+
+```
+data/billets.csv                      → jeu d'entraînement
+notebooks/fraude_bancaire_v1.ipynb    → première itération
+notebooks/fraude_bancaire_v2.ipynb    → version finale (modèles + déploiement)
+models/My_function.ipynb              → fonction de prédiction
+```
+
+## 💡 Ce que ce projet montre
+
+- Traduire un besoin d'organisme public en problème de classification
+- Comparer des approches supervisées et non supervisées avec des métriques adaptées au risque (un faux billet non détecté coûte plus qu'une fausse alerte)
+- Livrer un **outil utilisable**, pas seulement un notebook
+
+---
+
+<div align="center">
+
+**Fahima Behillil** · Cheffe de projet IA & Automatisation · *Business Tech Bridge*
+
+[LinkedIn](https://www.linkedin.com/in/fahima-be/) · [Prendre RDV (Horizons Datas)](https://calendly.com/horizonsdatas/30min) · [Tous mes projets](https://github.com/Fahima94)
+
+</div>
